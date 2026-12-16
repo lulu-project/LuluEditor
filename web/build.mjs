@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
-const version = '0.18.1';
+const version = '0.19.0';
 // 받아쓰기 일꾼(Whisper) 묶음 → 문자열로 넣음
 const ortVersion = JSON.parse(fs.readFileSync('node_modules/onnxruntime-web/package.json', 'utf8')).version;
 const w = await build({ entryPoints: ['src/app/dictation/worker.js'], bundle: true, format: 'esm', minify: true, write: false, platform: 'browser', target: ['chrome113'], legalComments: 'none', charset: 'utf8' });

@@ -6,3 +6,4 @@ desktop/build/rcodesign
 *.log
 .DS_Store
 web/src/app/dictation/worker-code.gen.js
+out/

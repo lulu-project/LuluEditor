@@ -282,7 +282,7 @@ async function renderMeeting() {
     group('할 일', 't', c.t, (it) => [h('input', { type: 'checkbox', checked: it.done, title: '완료 표시', onchange: () => { const vv = activeView(); if (vv) M.toggleDone(vv, it.line); } }), h('span' + (it.done ? '.mt-done' : ''), it.task || it.text), (it.who || it.due) ? h('small.muted', ` ${it.who ? '담당 ' + it.who : ''}${it.due ? ' · ' + it.due : ''}`) : null]),
     group('질문', 'q', c.q, (it) => [h('span', it.text), h('small' + (it.answer ? '.mt-ans' : '.mt-wait'), it.answer ? ' → ' + it.answer : ' 답변 대기')]),
     group('메모', 'm', c.m, (it) => h('span', it.text)),
-    h('div.mt-actions', btn('정리 칸에 반영', () => runCommand('meetingSummary')), btn('회의 끝내기', () => runCommand('meetingEnd'), '.primary')),
+    h('div.mt-actions', btn('회의록 창 열기', () => runCommand('meetingPanel')), btn('정리 칸에 반영', () => runCommand('meetingSummary')), btn('회의 끝내기', () => runCommand('meetingEnd'), '.primary')),
     h('p.muted.small', '정리 칸(결정 사항·할 일·질문·메모)은 반영할 때마다 새로 씁니다. Ctrl+Z로 되돌릴 수 있습니다.'));
   void v;
   el.sideBody.replaceChildren(body);

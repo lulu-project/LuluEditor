@@ -1,4 +1,4 @@
-import { stripMarkdown, toStraightQuotes, toCurlyQuotes } from '/home/claude/lulu/src/engine/texttools.js';
+import { stripMarkdown, toStraightQuotes, toCurlyQuotes } from '../src/engine/texttools.js';
 let pass = 0, fail = 0;
 const eq = (name, a, b) => { if (a === b) pass++; else { fail++; console.log('FAIL', name, '\n  got:', JSON.stringify(a), '\n  exp:', JSON.stringify(b)); } };
 eq('제목·굵게·빈 줄', stripMarkdown('# 제목\n\n본문 **굵게** 와 *기울임* 그리고 ~~취소~~.\n\n## 소제목'), '제목\n본문 굵게 와 기울임 그리고 취소.\n소제목');

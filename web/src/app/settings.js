@@ -15,7 +15,7 @@ import { h, dialog, toast, keyLabel, keyName, isMac, promptBox, confirmBox, fmtN
 import { icon } from './icons.js';
 import { TOKEN_KINDS } from './syntax.js';
 
-const VERSION = '0.18.1';
+const VERSION = '0.19.0';
 let shell = null, content = null, current = 'appearance';
 const SECTIONS = [
   ['appearance', '외관', 'palette'], ['edit', '편집', 'type'], ['find', '찾기·바꾸기', 'search'], ['file', '파일', 'file'], ['keys', '단축키', 'keyboard']

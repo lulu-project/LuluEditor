@@ -1,0 +1,130 @@
+name: 설치 파일 만들기
+
+# main에 새 버전이 올라오면 설치 파일을 만들어 Releases에 올림.
+# 끌어오기 요청(PR)에서는 만들고 확인만 함(올리지 않음). Actions 화면의 "Run workflow"로 직접 돌릴 수도 있음.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      check_mac:
+        description: "실제 맥에서도 실행 확인 (맥 기기 배정이 오래 걸릴 수 있음)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SIGNTOOL_VERSION: "0.29.0"
+  SIGNTOOL_SHA256: "dab9a7465f96aba3c81e793775510f745b91a46b6418e89f7317b5d8fc7bcea2"
+
+jobs:
+  build:
+    name: 만들기 (웹판·윈도우·맥)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: 도구 설치 (NSIS, 맥 서명 도구)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis zip
+          curl -fsSL -o /tmp/rc.tgz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F${SIGNTOOL_VERSION}/apple-codesign-${SIGNTOOL_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          tar -xzf /tmp/rc.tgz -C /tmp
+          install -m 755 "/tmp/apple-codesign-${SIGNTOOL_VERSION}-x86_64-unknown-linux-musl/rcodesign" desktop/build/rcodesign
+          echo "${SIGNTOOL_SHA256}  desktop/build/rcodesign" | sha256sum -c -
+      - name: 빌드 (scripts/build-all.sh)
+        run: scripts/build-all.sh
+      - id: ver
+        run: echo "version=$(cat out/VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LuluEditor-${{ steps.ver.outputs.version }}
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  check-windows:
+    name: 실제 윈도우에서 설치·실행 확인
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: LuluEditor-${{ needs.build.outputs.version }}
+          path: artifacts
+      - name: 설치 → 실행 → 제거
+        shell: pwsh
+        run: ./scripts/check-windows.ps1 -Dir artifacts
+
+  check-mac:
+    name: 실제 맥(애플 실리콘)에서 실행 확인
+    needs: build
+    # 깃허브의 맥 기기가 배정되지 않고 대기만 하다 취소되는 일이 있어, 직접 돌릴 때 고른 경우에만 실행(릴리스를 막지 않음)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_mac
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: LuluEditor-${{ needs.build.outputs.version }}
+          path: artifacts
+      - name: 서명·버전 확인 → 실행
+        run: bash scripts/check-mac.sh artifacts
+
+  release:
+    name: Releases에 올리기
+    needs: [build, check-windows]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: LuluEditor-${{ needs.build.outputs.version }}
+          path: out
+      - name: 이 버전이 아직 없으면 올림
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "v$V 는 이미 올라가 있습니다 — 버전을 올리지 않은 변경이라 새로 올리지 않습니다."
+            exit 0
+          fi
+          # CHANGELOG.md에서 이 버전 항목만 뽑아 설명으로
+          awk -v v="## $V " 'index($0, v)==1 {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "### 받는 파일"
+            echo "- **윈도우**: \`windows-setup\` (.exe를 받아 실행. 내려받기가 막히면 같은 이름의 .zip)"
+            echo "- **맥(M1 이상)**: \`mac-apple-silicon\` .zip"
+            echo "- **웹판**: \`web\` .zip (안의 HTML 파일을 더블클릭)"
+            echo
+            echo "윈도우 설치 파일은 실제 윈도우에서 설치·실행·제거를 자동으로 확인했습니다. 맥 앱은 버전·실행 권한·서명 구조만 확인했습니다."
+          } >> notes.md
+          rm -f out/VERSION
+          gh release create "v$V" out/* --title "루루에디터 v$V" --notes-file notes.md --target "$GITHUB_SHA"

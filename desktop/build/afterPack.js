@@ -29,7 +29,11 @@ exports.default = async function afterPack(ctx) {
   if (electronPlatformName === 'darwin') {
     const app = fs.readdirSync(appOutDir).find(f => f.endsWith('.app'));
     const appPath = path.join(appOutDir, app);
-    execFileSync(path.join(__dirname, 'rcodesign'), ['sign', appPath], { stdio: 'inherit' });
+    // 서명 도구: 환경 변수 LULU_SIGNTOOL → build/rcodesign → (맥에서 빌드할 때) codesign
+    const rc = process.env.LULU_SIGNTOOL || path.join(__dirname, 'rcodesign');
+    if (fs.existsSync(rc)) execFileSync(rc, ['sign', appPath], { stdio: 'inherit' });
+    else if (process.platform === 'darwin') execFileSync('codesign', ['--force', '--deep', '--sign', '-', appPath], { stdio: 'inherit' });
+    else throw new Error('맥 앱 서명 도구(rcodesign)가 없습니다 — scripts/build-all.sh로 빌드하거나 desktop/build/rcodesign을 두세요');
     console.log('  • 애드혹 서명 완료:', app);
   }
 };

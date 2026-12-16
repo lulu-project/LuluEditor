@@ -1,4 +1,4 @@
-import { Segmenter, joinText } from '/home/claude/lulu/src/app/dictation/vad.js';
+import { Segmenter, joinText } from '../src/app/dictation/vad.js';
 const sr = 16000;
 const tone = (sec, amp = 0.2) => Float32Array.from({ length: sr * sec }, (_, i) => amp * Math.sin(2 * Math.PI * 220 * i / sr) * (0.6 + 0.4 * Math.sin(i / 400)));
 const noise = (sec, amp = 0.003) => Float32Array.from({ length: sr * sec }, () => (Math.random() * 2 - 1) * amp);
