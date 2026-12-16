@@ -46,7 +46,8 @@ async def main():
         await pg.locator('.mt-dialog .modal-buttons .btn', has_text='회의록 만들기').click(); await pg.wait_for_timeout(500)
         t=await txt(); name=await ev("lulu.core.activeDoc().name")
         ok('새 회의록: 머리 표(일시·장소·참석자 2명)·안건·논의 칸, 파일 이름', re.search(r'\| 일시 \| \d{4}\.\d\d\.\d\d\.\(.\) \d\d:\d\d~ \|', t) and '| 장소 | 본관 3층 회의실 |' in t and '김민준, 이서연 (2명)' in t and '### ① 예산 집행' in t and name.startswith('회의록_') and name.endswith('주간 업무 회의.md'), (name, t[:500]))
-        ok('사이드바 ‘회의’ 탭이 열리고 회의 정보가 보임', await pg.locator('.side-tab[aria-selected=true]').inner_text()=='회의' and '본관 3층 회의실' in await pg.locator('.mt-info').inner_text())
+        ok('오른쪽 회의록 창이 열리고 회의 정보가 보임', await ev("!document.querySelector('.meet-panel').hidden") and await pg.locator('[data-key=place]').input_value()=='본관 3층 회의실')
+        await ev("lulu.runCommand('meetingSide')"); await pg.wait_for_timeout(300)
         # 논의 중 표시 넣기
         await pg.keyboard.type('집행률 점검'); await pg.keyboard.press('Alt+Shift+q'); await pg.wait_for_timeout(150); await pg.keyboard.press('1'); await pg.keyboard.type('잔액은 얼마인가')
         await pg.keyboard.press('Alt+Shift+q'); await pg.wait_for_timeout(150); await pg.keyboard.press('2'); await pg.keyboard.type('약 300만 원')
@@ -57,6 +58,7 @@ async def main():
         await pg.wait_for_timeout(500)
         LL=await lines(); dl=[l for l in LL if '[결정]' in l][0]; ql=[l for l in LL if '[질문]' in l][0]
         ok('답변 다음 표시는 질문과 같은 단계로', dl.startswith('□ [결정]') and ql.startswith('□ [질문]'), (ql, dl))
+        await ev("lulu.runCommand('meetingSide')"); await pg.wait_for_timeout(400)
         side=await pg.locator('.side-meet').inner_text()
         ok('사이드바에 결정·할 일(담당·기한)·질문(답변)·메모가 모임', '12월 중 집행 완료' in side and '정산서 작성' in side and '담당 이서연' in side and '→ 약 300만 원' in side and '회의실 예약 필요' in side, side[:600])
         await pg.locator('.mt-list li', has_text='정산서 작성').locator('input').check(); await pg.wait_for_timeout(300)

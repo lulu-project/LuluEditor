@@ -550,7 +550,9 @@ def('meetingNew', '새 회의록…', () => import('./tools/meeting.js').then(m 
 def('meetingTag', '회의 표시 넣기 (질문·답변·메모·결정·할 일)…', () => import('./tools/meeting.js').then(m => m.tagPicker()), { keys: 'Alt-Shift-KeyQ', enabled: needView });
 def('meetingSummary', '회의록 정리 칸에 반영', () => import('./tools/meeting.js').then(m => m.applySummary()), { enabled: needView });
 def('meetingEnd', '회의 끝내기 (끝 시각 넣고 정리)', () => import('./tools/meeting.js').then(m => m.endMeeting()), { enabled: needView });
-def('meetingPanel', '회의 정리 보기 (사이드바)', () => { settings.sidebar = true; setSetting('sidebarTab', 'meet'); });
+def('meetingPanel', '회의록 창', () => import('./tools/meetpanel.js').then(m => m.toggleMeetPanel()), { keys: 'Mod-Alt-KeyK', checked: () => !!settings.meetPanel });
+def('meetingCapture', '회의록 창에 바로 적기', () => import('./tools/meetpanel.js').then(m => m.focusCapture()), { keys: 'Mod-Alt-KeyJ' });
+def('meetingSide', '회의 정리 보기 (사이드바)', () => { settings.sidebar = true; setSetting('sidebarTab', 'meet'); });
 def('tableEdit', '표 편집…', () => import('./tools/tableedit.js').then(m => m.tableEditDialog()), { keys: 'Mod-Alt-KeyE', enabled: needView });
 def('present', '발표 모드 (처음부터)', () => import('./tools/present.js').then(m => m.startPresentation()), { keys: 'F5', enabled: () => !!activeDoc() });
 def('presentHere', '발표 모드 (지금 슬라이드부터)', () => import('./tools/present.js').then(m => m.startPresentation({ fromCursor: true })), { keys: 'Shift-F5', enabled: () => !!activeDoc() });

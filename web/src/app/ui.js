@@ -31,7 +31,7 @@ import { lintLabel } from './tools/lint.js';
 import { isCapApp } from './capapp.js';
 import { buildSymbolBar, toggleSymbolBar } from './symbols.js';
 
-const VERSION = '0.18.1';
+const VERSION = '0.19.0';
 const el = {};
 const cmdKey = (c) => (c.display) || keysOf(c)[0] || '';
 
@@ -40,7 +40,7 @@ const MENUS = [
   ['파일', ['new', 'meetingNew', 'open', 'openFolder', 'importDoc', { recent: true }, '-', 'save', 'saveAs', 'saveAll', '-', 'reload', 'backups', '-', { heading: '백업 폴더(구글 드라이브)' }, 'syncSetup', 'syncNow', 'syncRestore', '-', { heading: '노션' }, 'notionImport', 'notionPush', 'notionPull', 'notionSetup', '-', 'copyDocs', 'mailMode', 'exportHwpx', 'hwpxStyles', 'exportDocx', 'docxSettings', 'exportPptx', 'pptxSettings', 'present', 'pdfDoc', 'mergePdf', 'mergeTxt', 'printDoc', '-', 'worksets', 'saveWorkset', 'phone', '-', 'close', 'closeOthers']],
   ['편집', ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'deleteSel', 'selToNew', '-', { heading: '글자 색 (미리보기·PDF·HWPX·메일에 반영)' }, 'mark-파랑', 'mark-빨강', 'mark-초록', 'mark-형광', 'mark-밑줄', 'mark-주황', 'mark-보라', 'mark-회색', 'markClear', '-', { heading: '줄' }, 'dupLine', 'delLine', 'lineUp', 'lineDown', 'indent', 'outdent', '-', { heading: '문단 (빈 줄로 구분)' }, 'paraUp', 'paraDown', 'paraDup', 'paraJoin']],
   ['검색', ['find', 'replace', 'findNext', 'findPrev', '-', 'findInFiles', 'findAll', 'results', '-', 'gotoLine', '-', { heading: '책갈피' }, 'bmToggle', 'bmNamed', 'bmNext', 'bmPrev', 'bmList', 'bmClear', '-', 'undoBatch']],
-  ['넣기', [{ heading: '날짜·시각' }, 'insertToday', 'insertNow', 'insertTodayNow', 'addWeekday', 'weekdayAll', 'dateDialog', '-', { heading: '계산' }, 'calcSel', 'calcDialog', '-', { heading: '문단기호·회의록' }, 'paraSym', 'paraSymSettings', 'meetingTag', 'meetingSummary', 'meetingEnd', 'meetingPanel', '-', { heading: '그림·표·인용' }, 'insertImage', 'tableEdit', 'citeInsert', 'citeLibrary', 'citeBake', '-', { heading: '메일머지' }, 'mailMerge', 'mergeField', '-', { heading: '틀·글 조각' }, 'newFromTemplate', 'snippet', 'saveTemplate', 'manageTemplates']],
+  ['넣기', [{ heading: '날짜·시각' }, 'insertToday', 'insertNow', 'insertTodayNow', 'addWeekday', 'weekdayAll', 'dateDialog', '-', { heading: '계산' }, 'calcSel', 'calcDialog', '-', { heading: '문단기호·회의록' }, 'paraSym', 'paraSymSettings', 'meetingPanel', 'meetingCapture', 'meetingTag', 'meetingSummary', 'meetingEnd', 'meetingSide', '-', { heading: '그림·표·인용' }, 'insertImage', 'tableEdit', 'citeInsert', 'citeLibrary', 'citeBake', '-', { heading: '메일머지' }, 'mailMerge', 'mergeField', '-', { heading: '틀·글 조각' }, 'newFromTemplate', 'snippet', 'saveTemplate', 'manageTemplates']],
   ['선택', ['selWord', 'selSentence', 'selLine', 'selPara', 'selAll', 'selExpand', '-', 'columnMode', 'nextOccur', 'cursorAbove', 'cursorBelow']],
   ['도구', [{ heading: '매크로' }, 'macroRecord', 'macroPlay', 'macroPlayN', 'macroManage', '-', { heading: '다듬기·검사' }, 'aiPolish', 'lintToggle', 'lintList', 'replaceList', 'variants', 'compare', '-', { heading: '보고서 번호·참고문헌·표' }, 'renumber', 'toReport', 'toHeadings', 'refs', 'tableCalc', 'tableCheckAll', 'numberingHelp', '-', { heading: '규칙·지시문 관리' }, 'pasteRules', 'lintRules', 'aiPrompts', '-', { heading: '글 정리 (선택한 줄, 선택이 없으면 문서 전체)' }, 'mdStrip', 'removeEmpty', 'joinAll', 'quoteStraight', 'quoteCurly', '-', { heading: '클립보드' }, 'copyAll', 'pasteReplace', 'pasteAppend', '-', { heading: '줄 (선택한 줄, 선택이 없으면 문서 전체)' }, 'sortAsc', 'sortDesc', 'unique', 'collapseBlank', '-', { heading: '공백·줄바꿈' }, 'trimTrailing', 'trimBoth', 'collapseSpaces', 'tabsToSpaces', 'spacesToTabs', 'joinLines', 'unwrap', '-', 'stats', '-', { heading: '표' }, 'tableFormat', 'tableFromTabs', 'tablePaste', '-', { heading: '줄바꿈 형식' }, 'eolLF', 'eolCRLF', 'eolCR', '-', { heading: '저장 인코딩' }, 'enc-utf-8', 'enc-utf-8-bom', 'enc-utf-16le', 'enc-utf-16be', 'enc-euc-kr', { heading: '인코딩 지정해 다시 읽기' }, 'reopen-utf-8', 'reopen-euc-kr', 'reopen-utf-16le', 'reopen-utf-16be']],
   ['보기', ['present', 'presentHere', '-', 'toolbar', 'sidebar', 'sideDocs', 'sideFiles', 'sideToc', 'bmList', 'statusBar', 'results', '-', 'splitH', 'splitV', 'unsplit', '-', 'focusMode', 'focusTabs', 'widthCycle', 'fontMode', 'symbolBar', 'dictate', '-', { heading: '미리보기·문서 형식' }, 'preview', 'previewOnly', 'lang-text', 'lang-markdown', 'lang-html', 'synAll', 'looseHeading', '-', 'wrap', 'lineNumbers', 'activeLine', 'whitespace', 'eolMarks', 'indentGuides', 'mdMode', '-', 'zoomIn', 'zoomOut', 'zoomReset', 'pvZoomIn', 'pvZoomOut', 'pvZoomReset', '-', { heading: '테마' }, 'themeLight', 'themeDark', 'themeSystem', 'themePicker']],
@@ -583,6 +583,7 @@ function layout() {
   el.welcome.hidden = app.docs.length > 0;
   el.sidebar.hidden = !settings.sidebar;
   el.sideResizer.hidden = !settings.sidebar;
+  if (el.meetPanel) { el.meetPanel.hidden = !settings.meetPanel; el.meetResizer.hidden = !settings.meetPanel; el.meetPanel.style.width = (settings.meetPanelW || 400) + 'px'; }
   el.sidebar.style.width = settings.sidebarWidth + 'px';
   el.toolbar.hidden = !settings.toolbar;
   el.statusWrap.hidden = !settings.statusBar;
@@ -644,9 +645,13 @@ export function buildUI(root) {
   const editorsWrap = h('div.editors-wrap', el.editors);
   el.notionBar = h('div.notion-bar', { hidden: true, role: 'toolbar', 'aria-label': '노션 페이지' });
   el.center = h('div.center', el.notionBar, editorsWrap, resultsHost);
+  el.meetResizer = h('div.resizer.v', { role: 'separator', 'aria-orientation': 'vertical', title: '끌어서 너비 조절', hidden: true });
+  el.meetPanel = h('aside.meet-panel', { 'aria-label': '회의록 창', hidden: true });
   el.status = h('div.status-inner');
   el.statusWrap = h('footer.statusbar', el.status);
-  root.append(buildMenubar(), el.toolbar, buildSymbolBar(), tabbar, h('main.workspace', el.sidebar, el.sideResizer, el.center), el.statusWrap);
+  root.append(buildMenubar(), el.toolbar, buildSymbolBar(), tabbar, h('main.workspace', el.sidebar, el.sideResizer, el.center, el.meetResizer, el.meetPanel), el.statusWrap);
+  dragResize(el.meetResizer, (e) => { settings.meetPanelW = Math.max(300, Math.min(Math.min(640, window.innerWidth - 420), window.innerWidth - e.clientX)); el.meetPanel.style.width = settings.meetPanelW + 'px'; fitPanesSoon(); }, 'col-resize');
+  import('./tools/meetpanel.js').then(m => m.mountMeetPanel(el.meetPanel));
 
   installPreview();
   buildFindUI(null, editorsWrap, resultsHost);

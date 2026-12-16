@@ -74,9 +74,8 @@ export async function newMeetingDialog() {
   // 커서: 논의 내용의 첫 항목
   const v = activeView();
   if (v) { const i = text.indexOf('## 2. 논의 내용'); const lines = text.slice(i).split('\n'); let off = i; for (const l of lines) { if (parseLine(l) && !/^#/.test(l)) { off += l.length; break; } off += l.length + 1; } v.dispatch({ selection: { anchor: Math.min(off, v.state.doc.length) }, scrollIntoView: true }); v.focus(); }
-  settings.sidebar = true; settings.sidebarTab = 'meet'; saveSettings();
-  const { emit } = await import('../core.js'); emit('layout');
-  toast('회의록을 만들었습니다 — Alt+Shift+Q: 질문·메모·결정·할 일 넣기', { kind: 'ok', ms: 3500 });
+  (await import('./meetpanel.js')).toggleMeetPanel(true);
+  toast('회의록을 만들었습니다 — 오른쪽 회의록 창에서 바로 적거나, 글에서 Alt+Shift+Q로 표시를 넣으세요', { kind: 'ok', ms: 4000 });
 }
 
 // ---------- 표시 넣기 ----------
