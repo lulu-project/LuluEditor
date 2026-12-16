@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 웹판 → 윈도우 설치 파일 → 맥 앱까지 한 번에 만들어 out/ 에 모음 (리눅스에서 실행; 깃허브 자동 빌드도 이 파일을 씀)
-# 필요한 것: node 22, makensis(nsis), desktop/build/rcodesign 또는 환경 변수 RCODESIGN
+# 필요한 것: node 22, makensis(nsis), desktop/build/rcodesign 또는 환경 변수 LULU_SIGNTOOL
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
