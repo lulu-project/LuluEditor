@@ -43,6 +43,22 @@ test -f release/win-unpacked/LuluEditor.exe
 npx electron-builder --mac zip --arm64 || true
 test -s "release/LuluEditor-$V-mac-arm64.zip" || { echo "맥 앱 zip이 만들어지지 않았습니다" >&2; exit 1; }
 
+# 맥 zip 구조 확인(리눅스에서 볼 수 있는 것): 실행 권한, 프레임워크 링크, 버전, 서명 흔적
+python3 - "release/LuluEditor-$V-mac-arm64.zip" "$V" <<'PY'
+import sys, zipfile, stat, plistlib
+z = zipfile.ZipFile(sys.argv[1]); ver = sys.argv[2]; names = {i.filename: i for i in z.infolist()}
+mode = lambda n: names[n].external_attr >> 16
+exe = 'LuluEditor.app/Contents/MacOS/LuluEditor'
+assert exe in names and mode(exe) & 0o111, '실행 파일에 실행 권한이 없습니다'
+link = 'LuluEditor.app/Contents/Frameworks/Electron Framework.framework/Electron Framework'
+assert link in names and stat.S_ISLNK(mode(link)), '프레임워크 링크가 보존되지 않았습니다'
+pl = plistlib.loads(z.read('LuluEditor.app/Contents/Info.plist'))
+assert pl['CFBundleShortVersionString'] == ver, f"맥 앱 버전이 {pl['CFBundleShortVersionString']} 입니다"
+assert pl.get('CFBundleDisplayName') == '루루에디터', '보이는 이름이 다릅니다'
+assert 'LuluEditor.app/Contents/_CodeSignature/CodeResources' in names, '서명이 없습니다'
+print('  맥 zip 구조 확인 통과 (실행 권한·링크·버전', ver, '·서명 있음)')
+PY
+
 # 5) out/ 에 모으기 (이름에 한국 시간)
 TS=$(TZ=Asia/Seoul date +%Y%m%d_%H%M)
 OUT="$ROOT/out"; rm -rf "$OUT"; mkdir -p "$OUT"; W=$(mktemp -d)

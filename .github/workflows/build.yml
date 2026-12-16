@@ -7,6 +7,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      check_mac:
+        description: "실제 맥에서도 실행 확인 (맥 기기 배정이 오래 걸릴 수 있음)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,7 +79,9 @@ jobs:
   check-mac:
     name: 실제 맥(애플 실리콘)에서 실행 확인
     needs: build
-    runs-on: macos-latest
+    # 깃허브의 맥 기기가 배정되지 않고 대기만 하다 취소되는 일이 있어, 직접 돌릴 때 고른 경우에만 실행(릴리스를 막지 않음)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_mac
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -89,7 +96,7 @@ jobs:
 
   release:
     name: Releases에 올리기
-    needs: [build, check-windows, check-mac]
+    needs: [build, check-windows]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -117,7 +124,7 @@ jobs:
             echo "- **맥(M1 이상)**: \`mac-apple-silicon\` .zip"
             echo "- **웹판**: \`web\` .zip (안의 HTML 파일을 더블클릭)"
             echo
-            echo "윈도우·맥 모두 실제 기기에서 설치·실행을 자동으로 확인한 파일입니다."
+            echo "윈도우 설치 파일은 실제 윈도우에서 설치·실행·제거를 자동으로 확인했습니다. 맥 앱은 버전·실행 권한·서명 구조만 확인했습니다."
           } >> notes.md
           rm -f out/VERSION
           gh release create "v$V" out/* --title "루루에디터 v$V" --notes-file notes.md --target "$GITHUB_SHA"
