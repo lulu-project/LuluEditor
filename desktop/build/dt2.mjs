@@ -1,0 +1,12 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i))); };
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/img.md'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1500);
+ok('설치판에서 md 파일 열기·마크다운 강조', await pg.evaluate(() => lulu.core.activeDoc().lang === 'markdown' && document.querySelectorAll('.cm-content .tok-heading').length > 0));
+await pg.evaluate(() => lulu.core.activeView().focus()); await pg.keyboard.press('Alt+p'); await sleep(1200);
+const r = await pg.frameLocator('.pv-iframe').locator('img').evaluate(img => [img.complete, img.naturalWidth]);
+ok('설치판 미리보기: 문서 옆 그림 파일(상대 경로)까지 표시', r[0] && r[1] === 10, r);
+await pg.screenshot({ path: '/tmp/desktop_pv.png' });
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

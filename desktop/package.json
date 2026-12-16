@@ -1,0 +1,156 @@
+{
+  "name": "lulu-editor",
+  "productName": "루루에디터",
+  "version": "0.18.1",
+  "description": "한국어 문서용 TXT·마크다운 편집기",
+  "author": "김장길",
+  "main": "main.js",
+  "private": true,
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "com.aridri.luluEditor",
+    "productName": "루루에디터",
+    "executableName": "LuluEditor",
+    "copyright": "© 2026 김장길",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "savefilters.js",
+      "app/**",
+      "build/icon.png",
+      "modelstore.js",
+      "ort/**",
+      "realtime.js",
+      "nest.proto",
+      "phone.js"
+    ],
+    "asar": true,
+    "afterPack": "build/afterPack.js",
+    "electronVersion": "33.2.1",
+    "fileAssociations": [
+      {
+        "ext": [
+          "txt",
+          "text"
+        ],
+        "name": "텍스트 문서",
+        "role": "Editor",
+        "icon": "build/txt.icns"
+      },
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "마크다운 문서",
+        "role": "Editor",
+        "icon": "build/md.icns"
+      },
+      {
+        "ext": [
+          "html",
+          "htm"
+        ],
+        "name": "HTML 문서",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "gs",
+          "js",
+          "json",
+          "py",
+          "css",
+          "xml",
+          "yml",
+          "yaml",
+          "sql",
+          "sh",
+          "ini",
+          "toml",
+          "ts",
+          "java",
+          "c",
+          "cpp"
+        ],
+        "name": "코드·설정 파일",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "lulu"
+        ],
+        "name": "루루 문서",
+        "role": "Editor",
+        "icon": "build/md.icns"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "LuluEditor-Setup-${version}-win-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "루루에디터",
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "language": "1042",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "LuluEditor-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "CFBundleDisplayName": "루루에디터",
+        "NSHumanReadableCopyright": "© 2026 김장길",
+        "NSMicrophoneUsageDescription": "말로 글을 받아 적는 받아쓰기 기능에 마이크를 사용합니다."
+      }
+    },
+    "asarUnpack": [
+      "ort/**"
+    ]
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.6",
+    "@grpc/proto-loader": "0.8.1",
+    "ws": "8.22.0"
+  }
+}

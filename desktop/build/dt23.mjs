@@ -1,0 +1,34 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i).slice(0, 300))); };
+fs.rmSync('/tmp/dt/open', { recursive: true, force: true }); fs.mkdirSync('/tmp/dt/open');
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1300);
+const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+await app.evaluate(({ dialog, shell }) => {
+  globalThis.__opened = [];
+  dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: '/tmp/dt/open/' + String(o.defaultPath).split('/').pop() });
+  shell.openPath = async (p) => { globalThis.__opened.push(p); return ''; };
+});
+await pg.evaluate(() => { lulu.core.newUntitled('# 보고서\n\n본문.\n', '보고서.md'); lulu.core.activeView().focus(); });
+await pg.evaluate(() => lulu.runCommand('exportHwpx')); await sleep(2500);
+let opened = await app.evaluate(() => globalThis.__opened);
+ok('끈 상태: 저장만 하고 열지 않음', fs.existsSync('/tmp/dt/open/보고서.hwpx') && opened.length === 0, opened);
+// 내보내기 창에서 켜기
+await pg.locator('.tool[data-tool=export]').click(); await sleep(250);
+const cb = pg.locator('.pop-open input'); const has = await cb.count();
+await cb.check(); await pg.keyboard.press('Escape'); await sleep(150);
+fs.rmSync('/tmp/dt/open/보고서.hwpx');
+await pg.evaluate(() => lulu.core.activeView().focus());
+await pg.keyboard.press('Control+Shift+h'); await sleep(2500);
+await pg.keyboard.press('Control+Alt+p'); await sleep(3500);
+await pg.evaluate(() => lulu.runCommand('exportDocx')); await sleep(2500);
+opened = await app.evaluate(() => globalThis.__opened);
+ok('켠 상태: HWPX·PDF·DOCX 저장 뒤 그 파일을 바로 엶', has === 1 && opened.length === 3 && opened.some(p => p.endsWith('보고서.hwpx')) && opened.some(p => p.endsWith('보고서.pdf')) && opened.some(p => p.endsWith('보고서.docx')), opened);
+const deny = await pg.evaluate(() => window.luluNative.openPath('/etc/passwd'));
+ok('앱이 방금 저장하지 않은 파일은 열지 않음', /저장한 파일만/.test(deny), deny);
+ok('설정이 기억됨', await pg.evaluate(() => lulu.settings.openAfterExport === true));
+ok('페이지 오류 없음', errs.length === 0, errs);
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

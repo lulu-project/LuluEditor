@@ -1,0 +1,14 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i).slice(0, 300))); };
+const before = fs.readFileSync('/tmp/dt/받은서식.hwpx');
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/받은서식.hwpx', '/tmp/dt/받은문서.docx'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(2000);
+const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+const docs = await pg.evaluate(() => lulu.core.app.docs.map(d => [d.name, d.lang, lulu.core.getText(d).slice(0, 40), !!d.handle]));
+ok('설치판: HWPX·DOCX를 파일로 열면 마크다운 새 문서로 가져옴(원본과 연결 안 됨)', docs.length === 2 && docs.some(d => d[0] === '받은서식.md' && d[1] === 'markdown' && d[2].startsWith('# 보고서 제목') && !d[3]) && docs.some(d => d[0] === '받은문서.md' && d[2].startsWith('# 워드 제목')), docs);
+ok('원본 HWPX는 그대로', Buffer.compare(before, fs.readFileSync('/tmp/dt/받은서식.hwpx')) === 0);
+ok('페이지 오류 없음', errs.length === 0, errs);
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

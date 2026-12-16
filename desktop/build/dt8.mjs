@@ -1,0 +1,17 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { spawn } from 'node:child_process';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const srv = spawn('python3', ['-u', '-m', 'http.server', '8792', '--bind', '127.0.0.1'], { cwd: '/tmp/fakehf', stdio: ['ignore', 'pipe', 'pipe'] });
+let log = ''; srv.stderr.on('data', d => log += d); srv.stdout.on('data', d => log += d);
+await sleep(600);
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'], env: { ...process.env, LULU_MODEL_UPSTREAM: 'http://127.0.0.1:8792' } });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1200);
+await pg.evaluate(() => { window.__toasts = []; new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => { if (n.nodeType === 1 && n.matches && n.matches('.toast')) window.__toasts.push(n.textContent); }))).observe(document.body, { childList: true, subtree: true }); lulu.core.newUntitled('', 'a.md'); });
+await pg.evaluate(() => lulu.runCommand('dictate')); await sleep(500);
+await pg.locator('.modal .btn', { hasText: '내려받고 시작' }).click();
+await sleep(8000);
+const toasts = await pg.evaluate(() => window.__toasts.filter(t => /받아쓰기|인터넷/.test(t)));
+const asked = log.split('\n').filter(l => l.includes('whisper-large-v3-turbo')).map(l => l.replace(/.*"GET ([^ ]+).*/, '$1'));
+console.log((asked.some(a => a.includes('/onnx-community/whisper-large-v3-turbo/resolve/main/')) ? 'PASS' : 'FAIL') + ' 설치판: 엔진이 lulu-model:// 저장소를 거쳐 모델을 요청', asked.slice(0, 3));
+console.log((toasts.some(t => t.includes('인터넷')) ? 'PASS' : 'FAIL') + ' 받지 못하면 알림', toasts.slice(0, 2));
+srv.kill(); await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

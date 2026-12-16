@@ -1,0 +1,17 @@
+import { Segmenter, joinText } from '/home/claude/lulu/src/app/dictation/vad.js';
+const sr = 16000;
+const tone = (sec, amp = 0.2) => Float32Array.from({ length: sr * sec }, (_, i) => amp * Math.sin(2 * Math.PI * 220 * i / sr) * (0.6 + 0.4 * Math.sin(i / 400)));
+const noise = (sec, amp = 0.003) => Float32Array.from({ length: sr * sec }, () => (Math.random() * 2 - 1) * amp);
+const cat = (...a) => { const n = a.reduce((x, y) => x + y.length, 0); const o = new Float32Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const audio = cat(noise(1), tone(1.5), noise(0.3), tone(0.8), noise(1.2), tone(0.1), noise(1.0), tone(2), noise(1));
+const s = new Segmenter();
+const segs = [];
+for (let i = 0; i < audio.length; i += 1600) segs.push(...s.push(audio.subarray(i, i + 1600)));
+const f = s.flush(); if (f) segs.push(f);
+console.log('segments', segs.map(x => (x.length / sr).toFixed(2)));
+const ok = segs.length === 2 && segs[0].length / sr > 2.5 && segs[1].length / sr > 1.9;
+console.log(ok ? 'PASS 쉼(0.7초)으로 문장 나누기, 짧은 잡음(0.1초) 무시, 0.3초 쉼은 이어 붙임' : 'FAIL');
+const long = new Segmenter({ maxMs: 5000 }); const l = []; const a2 = tone(12); for (let i = 0; i < a2.length; i += 1600) l.push(...long.push(a2.subarray(i, i + 1600)));
+console.log(l.length >= 2 ? 'PASS 쉼 없이 오래 말하면 최대 길이에서 끊음' : 'FAIL long', l.length);
+const j = [joinText('', '안녕하세요.'), joinText('.', '반갑습니다.'), joinText('\n', '줄'), joinText('다', ', 그리고')];
+console.log(JSON.stringify(j) === JSON.stringify(['안녕하세요.', ' 반갑습니다.', '줄', ', 그리고']) ? 'PASS 이어 붙이기 띄어쓰기' : 'FAIL ' + JSON.stringify(j));

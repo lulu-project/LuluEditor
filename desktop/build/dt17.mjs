@@ -1,0 +1,20 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i))); };
+for (const f of ['/tmp/dt/평가.pdf', '/tmp/dt/보고서.pdf']) fs.rmSync(f, { force: true });
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1300);
+const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+await app.evaluate(({ dialog }) => { globalThis.__asked = []; dialog.showSaveDialog = async (_w, o) => { globalThis.__asked.push(o.defaultPath); return { canceled: false, filePath: '/tmp/dt/' + o.defaultPath.split('/').pop() }; }; });
+await pg.evaluate(() => lulu.core.newUntitled('Ⅰ. 개요\n\n1. 배경\n본 평가는 기술의 가치를 산정한다.\n\n| 항목 | 값 |\n|---|---|\n| 가 | 1 |\n', '평가.txt'));
+await pg.evaluate(() => lulu.core.activeView().focus());
+await pg.keyboard.press('Control+Alt+p');
+let t1 = ''; for (let i = 0; i < 40 && !/PDF로 저장했습니다/.test(t1); i++) { await sleep(100); t1 = await pg.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|')); }
+ok('설치판: 텍스트 문서 Ctrl+Alt+P → 저장 창 → PDF 파일', fs.existsSync('/tmp/dt/평가.pdf') && fs.readFileSync('/tmp/dt/평가.pdf').subarray(0, 5).toString() === '%PDF-' && /PDF로 저장했습니다/.test(t1), { t1, asked: await app.evaluate(() => globalThis.__asked) });
+await pg.evaluate(() => lulu.core.newUntitled('# 보고서\n\n본문.\n\n```mermaid\nflowchart LR\n A-->B\n```\n', '보고서.md'));
+await pg.evaluate(() => lulu.runCommand('pdfDoc')); await sleep(5000);
+ok('설치판: 마크다운(순서도 포함)도 PDF로', fs.existsSync('/tmp/dt/보고서.pdf') && fs.statSync('/tmp/dt/보고서.pdf').size > 5000, fs.existsSync('/tmp/dt/보고서.pdf') && fs.statSync('/tmp/dt/보고서.pdf').size);
+ok('페이지 오류 없음', errs.length === 0, errs);
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

@@ -1,0 +1,13 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const srv = spawn('python3', ['-m', 'http.server', '8854', '--bind', '127.0.0.1'], { cwd: '/home/claude/lulu/dist', stdio: 'ignore' }); await sleep(600);
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/svgdoc/문서.md'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1600);
+await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: '/tmp/dt/svgdoc/' + String(o.defaultPath).split('/').pop() }); });
+await pg.evaluate(() => lulu.core.activeView().focus());
+await pg.keyboard.press('Control+Shift+h'); await sleep(4000);
+const ok = fs.existsSync('/tmp/dt/svgdoc/문서.hwpx');
+console.log(ok ? 'saved' : 'not saved');
+srv.kill(); await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

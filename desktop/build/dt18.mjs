@@ -1,0 +1,20 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i))); };
+fs.rmSync('/tmp/dt/merge', { recursive: true, force: true }); fs.mkdirSync('/tmp/dt/merge');
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1300);
+const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: '/tmp/dt/merge/' + o.defaultPath.split('/').pop() }); });
+await pg.evaluate(() => { lulu.core.newUntitled('# 하나\n\n' + '첫 문서 문단입니다. '.repeat(400), '하나.md'); lulu.core.newUntitled('Ⅰ. 둘\n\n둘째 문서.\n', '둘.txt'); });
+await pg.evaluate(() => lulu.runCommand('mergePdf')); await sleep(500);
+const pn = await pg.locator('.mg-opts label', { hasText: '쪽 번호' }).count();
+await pg.locator('.modal-buttons .btn', { hasText: 'PDF로 묶기' }).click();
+let t = ''; for (let i = 0; i < 60 && !/PDF 하나로 저장했습니다/.test(t); i++) { await sleep(100); t = await pg.evaluate(() => [...document.querySelectorAll('.toast')].map(x => x.textContent).join('|')); }
+const files = fs.readdirSync('/tmp/dt/merge');
+ok('설치판: 두 문서를 PDF 하나로 저장(쪽 번호 선택 보임)', pn === 1 && files.length === 1 && /^하나_외1건_묶음_\d{8}_\d{4}\.pdf$/.test(files[0]) && /2개 문서를 PDF 하나로/.test(t), { files, t, pn });
+fs.writeFileSync('/tmp/dt/merge/name.txt', files[0] || '');
+ok('페이지 오류 없음', errs.length === 0, errs);
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

@@ -1,0 +1,17 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i))); };
+fs.rmSync('/tmp/dt/바뀐이름.txt', { force: true });
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/이름바꿀.txt'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1500);
+await pg.locator('.tab.active').dblclick(); await sleep(300);
+await pg.locator('.tab-edit input').fill('바뀐이름'); await pg.locator('.tab-edit .tab-dot[title="초록"]').click();
+await pg.locator('.tab-edit .btn', { hasText: '확인' }).click(); await sleep(500);
+const r = await pg.evaluate(() => [lulu.core.activeDoc().name, lulu.core.activeDoc().path, document.querySelector('.tab.active').dataset.color, lulu.core.activeDoc().handle && lulu.core.activeDoc().handle.path]);
+ok('설치판: 탭에서 파일 이름 바꾸면 실제 파일도 바뀜(확장자 유지)·탭 색', r[0] === '바뀐이름.txt' && (r[1] === '/tmp/dt/바뀐이름.txt' || r[3] === '/tmp/dt/바뀐이름.txt') && r[2] === 'green' && fs.existsSync('/tmp/dt/바뀐이름.txt') && !fs.existsSync('/tmp/dt/이름바꿀.txt'), r);
+await pg.evaluate(() => lulu.core.activeView().dispatch({ changes: { from: 0, insert: '고침 ' } }));
+await pg.keyboard.press('Control+s'); await sleep(500);
+ok('바뀐 이름으로 저장', fs.readFileSync('/tmp/dt/바뀐이름.txt', 'utf8').startsWith('고침 원래 내용'));
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

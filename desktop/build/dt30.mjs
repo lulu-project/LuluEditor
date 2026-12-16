@@ -1,0 +1,13 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+fs.rmSync('/tmp/dt/v151', { recursive: true, force: true }); fs.mkdirSync('/tmp/dt/v151');
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1300);
+await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: '/tmp/dt/v151/' + String(o.defaultPath).split('/').pop() }); });
+await pg.evaluate(() => { lulu.core.newUntitled('# 발표\n\n부제\n\n## 첫 장\n\n- 하나\n\n# 부록\n', '발표.md'); lulu.core.activeView().focus(); });
+await pg.keyboard.press('Control+Alt+x'); await sleep(3000);
+const ok = fs.existsSync('/tmp/dt/v151/발표.pptx');
+const duo = await pg.evaluate(() => document.querySelectorAll('.toolbar .ico.duo').length);
+console.log(ok && duo > 10 ? 'PASS 설치판: 루루 기본 PPTX 저장·두 톤 아이콘' : 'FAIL ' + JSON.stringify({ ok, duo }));
+await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

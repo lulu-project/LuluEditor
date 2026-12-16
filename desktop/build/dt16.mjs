@@ -1,0 +1,13 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i))); };
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/루루에디터_키.lulukey'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1800);
+const title = await pg.locator('.modal-title').innerText().catch(() => '');
+const docs = await pg.evaluate(() => lulu.core.app.docs.map(d => d.name));
+ok('설치판: .lulukey 파일로 열면 문서 대신 키 가져오기 창', title === '키 파일 가져오기' && !docs.some(n => n.endsWith('.lulukey')), { title, docs });
+await pg.locator('.kf-dialog input[type=password]').fill('긴암호12345'); await pg.locator('.kf-dialog .btn', { hasText: '가져오기' }).click(); await sleep(1500);
+const k = await pg.evaluate(async () => [await window.luluNative.secretGet('stt.openai'), await window.luluNative.secretGet('stt.gemini'), await window.luluNative.secretGet('stt.clova')]);
+ok('설치판: 키가 이 컴퓨터의 키 보관소에 들어감', k[0].includes('sk-proj-REALKEY1234') && k[1].includes('AIzaGEMINI5678') && k[2].includes('clova-id'), k);
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

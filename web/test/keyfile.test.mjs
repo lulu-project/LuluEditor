@@ -1,0 +1,18 @@
+import { encryptBundle, decryptBundle, mask } from '../src/app/dictation/keyfile.js';
+let pass = 0, fail = 0; const ok = (n, c, i = '') => { if (c) pass++; else { fail++; console.log('FAIL', n, i); } };
+const b = { keys: { openai: { key: 'sk-proj-abcdefghijklmnop', keyId: '' }, 'clova-rt': { key: '비밀키-한글', keyId: '' } }, settings: { rtProvider: 'gemini' } };
+const t0 = Date.now(); const f = await encryptBundle(b, '내 암호 1234'); const ms = Date.now() - t0;
+const j = JSON.parse(f);
+ok('파일 형식·PBKDF2 60만 번·AES-GCM', j.format === 'lulu-keys' && j.kdf.iterations === 600000 && j.cipher.name === 'AES-GCM' && !f.includes('sk-proj') && !f.includes('비밀키'), j);
+ok('같은 암호로 그대로 풀림(한글 암호 포함)', JSON.stringify(await decryptBundle(f, '내 암호 1234')) === JSON.stringify(b));
+const f2 = await encryptBundle(b, '내 암호 1234');
+ok('같은 내용도 매번 다른 파일(소금·IV 무작위)', JSON.parse(f2).data !== j.data && JSON.parse(f2).kdf.salt !== j.kdf.salt);
+const err = async (p) => { try { await p; return ''; } catch (e) { return e.message; } };
+ok('틀린 암호', (await err(decryptBundle(f, '내 암호 1235'))) === '암호가 틀렸거나 파일이 손상됐습니다');
+const bad = JSON.parse(f); bad.data = bad.data.slice(0, -6) + (bad.data.slice(-6, -5) === 'A' ? 'B' : 'A') + bad.data.slice(-5);
+ok('내용을 한 글자라도 바꾸면 안 열림', (await err(decryptBundle(JSON.stringify(bad), '내 암호 1234'))).includes('손상'));
+const hd = JSON.parse(f); hd.created = '2000-01-01T00:00:00Z';
+ok('머리 정보를 바꿔도 안 열림', (await err(decryptBundle(JSON.stringify(hd), '내 암호 1234'))).includes('손상'));
+ok('다른 파일은 거절', (await err(decryptBundle('{"a":1}', 'x'))) === '루루에디터 키 파일이 아닙니다');
+ok('키 가리기', mask('sk-proj-abcdefghijklmnop') === 'sk-p…mnop' && mask('abc') === '••••');
+console.log(`${pass}/${pass + fail} passed (암호 처리 ${ms}ms)`);

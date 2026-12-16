@@ -1,0 +1,10 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1300);
+await pg.evaluate(() => { lulu.core.newUntitled('가\n나\n다\n', 'm.txt'); const v = lulu.core.activeView(); v.dispatch({ selection: { anchor: 0 } }); v.focus(); });
+await pg.keyboard.press('Control+Shift+r'); await pg.keyboard.press('End'); await pg.keyboard.type('.'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Control+Shift+r'); await sleep(200);
+await pg.keyboard.press('Control+m'); await pg.keyboard.press('Control+m'); await sleep(300);
+const t = await pg.evaluate(() => lulu.core.getText(lulu.core.activeDoc()));
+console.log(t === '가.\n나.\n다.\n' ? 'PASS 설치판: 매크로 기록·실행' : 'FAIL ' + JSON.stringify(t));
+await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

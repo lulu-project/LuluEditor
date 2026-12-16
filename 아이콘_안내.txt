@@ -1,0 +1,2 @@
+앱 아이콘 원본: build/icon-master.png (1024, 제미나이 시안 1번). 파일 아이콘: make-fileicons.py로 md/txt 생성.
+ICO는 `node make-ico.js 입력.png 출력.ico`, 맥 .icns는 electron-builder(app-builder icon)가 PNG에서 만듭니다.

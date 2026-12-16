@@ -1,0 +1,14 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/lulu/보고서.lulu'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1800);
+await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: '/tmp/dt/lulu/' + String(o.defaultPath).split('/').pop() }); });
+const info = await pg.evaluate(() => { const d = lulu.core.activeDoc(); return [d.name, d.lang, Object.keys(d.assets || {})]; });
+await pg.evaluate(() => { const v = lulu.core.activeView(); v.dispatch({ changes: { from: v.state.doc.length, insert: '\n추가 문단.\n' } }); v.focus(); });
+await pg.keyboard.press('Control+s'); await sleep(800);
+const before = fs.statSync('/tmp/dt/lulu/보고서.lulu').size;
+await pg.keyboard.press('Control+Shift+h'); await sleep(3000);
+const hw = fs.existsSync('/tmp/dt/lulu/보고서.hwpx');
+console.log(JSON.stringify({ info, before, hw }));
+await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

@@ -1,0 +1,27 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i))); };
+const srv = spawn('python3', ['-u', '-m', 'http.server', '8794', '--bind', '127.0.0.1'], { cwd: '/tmp/fakehf', stdio: ['ignore', 'pipe', 'pipe'] });
+let log = ''; srv.stderr.on('data', d => log += d); srv.stdout.on('data', d => log += d);
+await sleep(600);
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'], env: { ...process.env, LULU_MODEL_UPSTREAM: 'http://127.0.0.1:8794' } });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1200);
+// 저장소 부분 요청(Range) 직접 확인
+const rr = await pg.evaluate(async () => { const r = await fetch('lulu-model://hf/onnx-community/m/resolve/main/big.onnx'); await r.arrayBuffer(); await new Promise(r => setTimeout(r, 300)); const p = await fetch('lulu-model://hf/onnx-community/m/resolve/main/big.onnx', { headers: { Range: 'bytes=0-0' } }); return [p.status, p.headers.get('content-range'), (await p.arrayBuffer()).byteLength]; });
+ok('보관한 파일의 부분 요청(파일 크기 확인)에 206·전체 크기로 답함', rr[0] === 206 && rr[1] === 'bytes 0-0/3000000' && rr[2] === 1, rr);
+await pg.evaluate(() => { window.__toasts = []; new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => { if (n.nodeType === 1 && n.matches && n.matches('.toast')) window.__toasts.push(n.textContent); }))).observe(document.body, { childList: true, subtree: true }); lulu.core.newUntitled('', 'a.md'); });
+await pg.evaluate(() => lulu.runCommand('dictate')); await sleep(500);
+await pg.locator('.modal .btn', { hasText: '내려받고 시작' }).click();
+await sleep(15000);
+const toasts = await pg.evaluate(() => window.__toasts);
+const lines = log.split('\n').filter(l => l.includes('whisper-large-v3-turbo')).map(l => l.replace(/.*"GET ([^ ]+).*/, '$1').replace('/onnx-community/whisper-large-v3-turbo/resolve/main/', ''));
+const pp = lines.filter(l => l === 'preprocessor_config.json').length;
+console.log('요청된 파일:', [...new Set(lines)].join(', '));
+ok('처리기 설정(preprocessor_config.json)을 ‘있음’으로 보고 실제로 불러옴 (원래 오류의 원인)', pp >= 1 && !toasts.some(t => t.includes('feature_extractor')), { pp, toasts });
+ok('모델 파일(onnx)까지 받으러 감', lines.some(l => l.startsWith('onnx/')), lines);
+ok('받은 설정 파일을 사용자 폴더에 보관', fs.existsSync('/root/.config/LuluEditor/models/onnx-community/whisper-large-v3-turbo/resolve/main/preprocessor_config.json'));
+console.log('알림:', toasts);
+srv.kill(); await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

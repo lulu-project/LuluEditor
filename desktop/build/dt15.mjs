@@ -1,0 +1,14 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import { spawn } from 'node:child_process';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const mock = spawn('node', ['/home/claude/lulu/test/mock_rt.cjs'], { stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise(r => mock.stdout.once('data', r));
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1200);
+pg.on('console', m => console.log('CONSOLE', m.text()));
+await pg.evaluate(async () => { await window.luluNative.secretSet('stt.gemini', JSON.stringify({ key: 'good-key' })); const s = lulu.settings; s.dictationSource = 'realtime'; s.rtProvider = 'gemini'; s.rtTestUrl = 'ws://127.0.0.1:8822/ws'; window.luluNative.onRtEvent(ev => console.log('EV', JSON.stringify(ev))); lulu.runCommand('prefs'); });
+await sleep(300); await pg.locator('.set-nav-btn', { hasText: '파일' }).click(); await sleep(300);
+console.log('buttons', await pg.locator('.btn', { hasText: '연결 시험' }).count(), await pg.locator('.btn', { hasText: '연결 시험' }).first().isDisabled());
+await pg.locator('.btn', { hasText: '연결 시험' }).first().click(); await sleep(2500);
+console.log('status', await pg.locator('.stt-status').allInnerTexts());
+mock.kill(); await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

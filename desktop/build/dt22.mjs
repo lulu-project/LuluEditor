@@ -1,0 +1,36 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i).slice(0, 300))); };
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/ws/a.txt', '/tmp/dt/ws/b.md'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1600);
+const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+// 작업 묶음 저장 → 모두 닫기 → 묶음 열기
+await pg.evaluate(() => lulu.runCommand('saveWorkset')); await sleep(300);
+await pg.locator('.modal input').last().fill('시험 묶음'); await pg.keyboard.press('Enter'); await sleep(500);
+await pg.evaluate(async () => { for (const d of [...lulu.core.app.docs]) await lulu.core.closeDoc(d, { force: true }); }); await sleep(300);
+await pg.evaluate(() => lulu.runCommand('worksets')); await sleep(400);
+const rows = await pg.locator('.ws-row').count();
+await pg.locator('.ws-row .btn', { hasText: '열기' }).first().click(); await sleep(1200);
+const names = await pg.evaluate(() => lulu.core.app.docs.map(d => d.name).sort());
+ok('설치판: 작업 묶음 저장 → 다 닫은 뒤 한 번에 다시 열기', rows === 1 && JSON.stringify(names) === JSON.stringify(['a.txt', 'b.md']), { rows, names });
+// 휴대폰으로 보내기: 서버 열고 휴대폰처럼 접속·받기·보내기
+await pg.evaluate(() => { const d = lulu.core.app.docs.find(d => d.name === 'a.txt'); lulu.core.activateDoc(d); });
+await pg.evaluate(() => lulu.runCommand('phone')); await sleep(800);
+const url = await pg.locator('.ph-url').innerText();
+const qr = await pg.locator('.ph-qr svg').count();
+await pg.screenshot({ path: '/tmp/phone.png' });
+const local = url.replace(/^http:\/\/[^:]+/, 'http://127.0.0.1');
+const page = await (await fetch(local)).text();
+const doc = await (await fetch(local + 'doc')).text();
+const stat1 = await pg.locator('.ph-stat').innerText();
+const r = await fetch(local + 'send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: '폰메모.txt', text: '휴대폰에서 쓴 글' }) });
+await sleep(500);
+const got = await pg.evaluate(() => { const d = lulu.core.app.docs.find(d => d.name === '폰메모.txt'); return d ? lulu.core.getText(d) : null; });
+const bad = await fetch(local.replace(/\/[^/]+\/$/, '/wrongtoken/')).then(x => x.status);
+ok('설치판: QR·내부망 주소, 휴대폰 화면에 문서·파일 받기, 휴대폰 글을 새 탭으로', qr === 1 && /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/[\w-]+\/$/.test(url) && page.includes('A 문서') && doc.includes('A 문서') && stat1.includes('연결') && r.ok && got === '휴대폰에서 쓴 글' && bad === 404, { url, stat1, got, bad });
+await pg.locator('.ph-dialog .modal-buttons .btn').click(); await sleep(300);
+const closed = await fetch(local).then(() => 'open').catch(() => 'closed');
+ok('설치판: 창을 닫으면 주소도 닫힘', closed === 'closed', closed);
+ok('페이지 오류 없음', errs.length === 0, errs);
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);

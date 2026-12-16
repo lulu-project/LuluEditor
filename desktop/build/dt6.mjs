@@ -1,0 +1,11 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox', '/tmp/dt/평가서.txt'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1500);
+await app.evaluate(({ dialog }) => { globalThis.__saves = []; dialog.showSaveDialog = async (w, o) => { globalThis.__saves.push(o); return { canceled: false, filePath: '/tmp/dt/평가서_out.' + o.filters[0].extensions[0] }; }; });
+await pg.evaluate(() => lulu.runCommand('exportHwpx')); await sleep(2500);
+await pg.evaluate(() => lulu.runCommand('exportDocx')); await sleep(2500);
+const fs = await import('node:fs');
+const a = fs.existsSync('/tmp/dt/평가서_out.hwpx') && fs.statSync('/tmp/dt/평가서_out.hwpx').size, b = fs.existsSync('/tmp/dt/평가서_out.docx') && fs.statSync('/tmp/dt/평가서_out.docx').size;
+console.log((a > 5000 && b > 5000 ? 'PASS' : 'FAIL') + ' 설치판: 텍스트 문서를 HWPX·DOCX 파일로 실제 저장', a, b);
+await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

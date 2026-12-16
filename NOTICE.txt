@@ -1,0 +1,3 @@
+HWPX 바탕 문서(src/app/export/skeleton.js)는 python-hwpx(Apache-2.0)의 Skeleton.hwpx에서 가져왔습니다.
+순서도 그리기는 mermaid(MIT), DOCX 작성은 docx(MIT), 받아쓰기는 transformers.js(Apache-2.0)·onnxruntime-web(MIT)·Whisper large-v3-turbo(MIT) 모델을 씁니다.
+설치판의 ort 폴더(wasm)는 빌드 때 node_modules/onnxruntime-web/dist에서 복사합니다.

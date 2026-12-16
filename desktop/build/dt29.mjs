@@ -1,0 +1,15 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+fs.rmSync('/tmp/dt/v14', { recursive: true, force: true }); fs.mkdirSync('/tmp/dt/v14');
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1300);
+const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: '/tmp/dt/v14/' + String(o.defaultPath).split('/').pop() }); });
+await pg.evaluate(() => { lulu.core.newUntitled('# 수식\n\n$a^2+b^2=c^2$ 그리고\n\n$$\\sum_{i=1}^n i$$\n', '수식.md'); lulu.core.activeView().focus(); });
+await pg.keyboard.press('Control+Shift+h'); await sleep(3500);
+await pg.keyboard.press('F5'); await sleep(600);
+const pres = await pg.locator('.pr-stage').count(); await pg.keyboard.press('Escape');
+const f = fs.existsSync('/tmp/dt/v14/수식.hwpx');
+console.log(f && pres === 1 && !errs.length ? 'PASS 설치판: 수식 HWPX 저장·발표 모드' : 'FAIL ' + JSON.stringify({ f, pres, errs }));
+await app.evaluate(({ app }) => app.exit(0)); process.exit(0);

@@ -1,0 +1,16 @@
+import { _electron as electron } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const res = []; const ok = (n, c, i = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' — ' + JSON.stringify(i))); };
+const app = await electron.launch({ executablePath: '/home/claude/lulu-desktop/release/linux-unpacked/LuluEditor', args: ['--no-sandbox'] });
+const pg = await app.firstWindow(); await pg.waitForLoadState(); await sleep(1200);
+await pg.evaluate(() => lulu.core.newUntitled('원래 글', 'a.txt')); await sleep(200);
+await app.evaluate(({ clipboard }) => clipboard.writeText('운영체제 클립보드 글'));
+await pg.locator('.tool[data-tool=pasteReplace]').click(); await sleep(300);
+ok('설치판: 바꿔 붙이기가 운영체제 클립보드를 권한 창 없이 읽음', await pg.evaluate(() => lulu.core.getText(lulu.core.activeDoc())) === '운영체제 클립보드 글');
+await pg.locator('.tool[data-tool=pasteAppend]').click(); await sleep(300);
+ok('설치판: 끝에 붙이기', await pg.evaluate(() => lulu.core.getText(lulu.core.activeDoc())) === '운영체제 클립보드 글\n운영체제 클립보드 글');
+await pg.evaluate(() => lulu.core.newUntitled('복사할 문서 전체', 'b.txt')); await sleep(200);
+await pg.locator('.tool[data-tool=copyAll]').click(); await sleep(300);
+ok('설치판: 전체 복사가 운영체제 클립보드에 들어감', await app.evaluate(({ clipboard }) => clipboard.readText()) === '복사할 문서 전체');
+await app.evaluate(({ app }) => app.exit(0));
+console.log(`${res.filter(Boolean).length}/${res.length} passed`); process.exit(0);
