@@ -35,6 +35,7 @@ cd "$ROOT/desktop"
 [ -d node_modules ] || npm ci --no-audit --no-fund
 mkdir -p app && cp ../web/dist/index.html app/index.html
 rm -rf release
+export USE_HARD_LINKS=false   # 같은 디스크에서 아이콘을 링크로 두 번 걸다 실패하는 것을 막음
 npx electron-builder --win dir --x64
 test -f release/win-unpacked/LuluEditor.exe
 ( cd build && makensis -V2 -DVERSION="$V" -DOUTFILE="$ROOT/desktop/release/LuluEditor-Setup-$V-win-x64.exe" installer.nsi )
